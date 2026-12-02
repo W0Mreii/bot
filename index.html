@@ -75,10 +75,7 @@
 
   <div id="stopBtn">Выключить звук 🔇</div>
 
-  <audio id="audio" src="sound.mp3" loop preload="auto" crossorigin="anonymous"></audio>
-
   <script>
-    const audio = document.getElementById('audio');
     const box = document.getElementById('box');
     const btn = document.getElementById('stopBtn');
     let started = false;
@@ -87,17 +84,29 @@
     let dx = 5, dy = 6;
     const pigs = [];
 
-    function boostVolume() {
-      try {
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        const ctx = new AudioCtx();
-        const source = ctx.createMediaElementSource(audio);
-        const gainNode = ctx.createGain();
-        gainNode.gain.value = 3.5; 
-        source.connect(gainNode);
-        gainNode.connect(ctx.destination);
-        if (ctx.state === 'suspended') ctx.resume();
-      } catch (e) {}
+    // Запуск 4 синхронных дорожек + сбалансированный усилитель под файл +20 дБ
+    function startMegaSound() {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      let ctx = null;
+      try { ctx = new AudioCtx(); } catch (e) {}
+
+      for (let i = 0; i < 4; i++) {
+        const a = new Audio('sound.mp3');
+        a.loop = true;
+        a.volume = 1.0;
+
+        if (ctx) {
+          try {
+            const source = ctx.createMediaElementSource(a);
+            const gain = ctx.createGain();
+            gain.gain.value = 1.8;
+            source.connect(gain);
+            gain.connect(ctx.destination);
+          } catch (e) {}
+        }
+        a.play().catch(() => {});
+      }
+      if (ctx && ctx.state === 'suspended') ctx.resume();
     }
 
     function spawnPigs(count) {
@@ -125,9 +134,7 @@
       if (started) return;
       started = true;
 
-      boostVolume();
-      audio.volume = 1.0;
-      audio.play();
+      startMegaSound();
 
       box.style.display = 'none';
       btn.style.display = 'block';
